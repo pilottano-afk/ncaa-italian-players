@@ -20,6 +20,11 @@ ITALIAN_CANDIDATES_FILE = ROOT / "docs" / "italian-player-candidates-2026-27.csv
 SEASON = 2027
 DATASETS = ["schedule", "team_rosters", "rosters", "pbp", "player_box", "team_box",
             "lineups", "matchup_stints", "possessions", "shots", "team_ids"]
+# Player box scores exceed 100k rows; load the complete current-season dataset.
+DATASET_LIMITS = {"player_box": 250_000, "team_box": 100_000, "team_rosters": 100_000,
+                  "rosters": 100_000, "schedule": 100_000, "shots": 50_000,
+                  "team_ids": 100_000, "pbp": 20_000, "lineups": 50_000,
+                  "matchup_stints": 50_000, "possessions": 50_000}
 
 st.markdown("""<style>
 .block-container{padding-top:1.4rem;max-width:1500px}
@@ -88,10 +93,11 @@ def summary():
 def load_dataset(dataset):
     if dataset not in DATASETS:
         return pd.DataFrame(), "Dataset non consentito."
+    limit = DATASET_LIMITS.get(dataset, 100_000)
     rows, err = query("""SELECT payload FROM ncaa_raw_rows
                          WHERE season=:season AND dataset=:dataset
-                         ORDER BY source_row_number LIMIT 100000""",
-                      {"season": SEASON, "dataset": dataset})
+                         ORDER BY source_row_number LIMIT :row_limit""",
+                      {"season": SEASON, "dataset": dataset, "row_limit": limit})
     if err:
         return pd.DataFrame(), err
     if not rows:
